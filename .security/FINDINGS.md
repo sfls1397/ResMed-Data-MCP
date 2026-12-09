@@ -10,6 +10,7 @@ Offline ruleset v1 has 13 reviewed JavaScript/TypeScript and Python rules for dy
 
 Production audit is clean after the October 11, 2026 dependency remediation. All matching high-advisory exceptions have been removed.
 - `@modelcontextprotocol/sdk` now resolves to `1.32.1`.
+- `cross-spawn` advisory GHSA-ghv9-86vm-4v8m (critical) is fixed in 7.1.1 and later, and both lockfiles now resolve it to `7.1.2`. A transitive dependency like this lives in both `package-lock.json` and `.lint/package-lock.json`, and the lint tools' own audit fails on the second one. To bump one, run `npm update cross-spawn --package-lock-only` once in the repository root and once in `.lint`, commit both lockfiles, then run `bash .cursor/install-lint.sh` (the lint lockfile hash changed) before `python3 .security/scan.py all`.
 
 ## Code Findings
 
