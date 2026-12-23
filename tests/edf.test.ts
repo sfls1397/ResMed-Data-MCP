@@ -58,32 +58,14 @@ describe("parseEdf", () => {
   const buf = buildSyntheticEdf();
   const parsed = parseEdf(buf);
 
-  it("parses the main header", () => {
-    expect(parsed.header.numSignals).toBe(2);
-    expect(parsed.header.numDataRecords).toBe(2);
-    expect(parsed.header.durationOfDataRecordSeconds).toBe(1);
-    expect(parsed.header.startTimestampIso).toBe("2024-06-15T08:30:00");
-  });
-
-  it("parses signal headers in column-major order", () => {
-    expect(parsed.signals[0].header.label).toBe("SigA");
-    expect(parsed.signals[0].header.samplesPerRecord).toBe(1);
-    expect(parsed.signals[1].header.label).toBe("SigB");
-    expect(parsed.signals[1].header.samplesPerRecord).toBe(2);
-  });
-
-  it("reads digital samples for every record", () => {
-    expect(parsed.signals[0].numericRecords).toEqual([
-      { recordIndex: 0, digitalSamples: [500] },
-      { recordIndex: 1, digitalSamples: [1000] }
+  it("reads the header, each signal and its samples, and scales them to physical units", () => {
+    expect(parsed.header).toMatchObject({
+      numSignals: 2, numDataRecords: 2, durationOfDataRecordSeconds: 1, startTimestampIso: "2024-06-15T08:30:00"
+    });
+    expect(parsed.signals.map((signal) => [signal.header.label, signal.numericRecords])).toEqual([
+      ["SigA", [{ recordIndex: 0, digitalSamples: [500] }, { recordIndex: 1, digitalSamples: [1000] }]],
+      ["SigB", [{ recordIndex: 0, digitalSamples: [100, -100] }, { recordIndex: 1, digitalSamples: [500, -500] }]]
     ]);
-    expect(parsed.signals[1].numericRecords).toEqual([
-      { recordIndex: 0, digitalSamples: [100, -100] },
-      { recordIndex: 1, digitalSamples: [500, -500] }
-    ]);
-  });
-
-  it("scales digital to physical correctly", () => {
     expect(digitalToPhysical(parsed.signals[0].header, 500)).toBeCloseTo(50);
     expect(digitalToPhysical(parsed.signals[1].header, 100)).toBeCloseTo(10);
   });
