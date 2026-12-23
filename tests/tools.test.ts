@@ -25,31 +25,18 @@ describe("runQueryRaw", () => {
     db = freshDb();
   });
 
-  it("allows a plain SELECT", () => {
-    const result = JSON.parse(runQueryRaw(db, { sql: "SELECT date FROM nightly_summary ORDER BY date" }));
-    expect(result.count).toBe(2);
-  });
-
-  it("rejects statements that aren't SELECT", () => {
-    const result = JSON.parse(runQueryRaw(db, { sql: "DELETE FROM nightly_summary" }));
-    expect(result.error).toMatch(/SELECT/);
-  });
-
-  it("rejects a SELECT smuggling a second statement", () => {
-    const result = JSON.parse(runQueryRaw(db, { sql: "SELECT 1; DROP TABLE nightly_summary" }));
-    expect(result.error).toMatch(/single statement/);
-  });
-
-  it("rejects write keywords even inside a nested query", () => {
-    const result = JSON.parse(
-      runQueryRaw(db, { sql: "SELECT * FROM nightly_summary WHERE date = (SELECT date FROM nightly_summary) OR 1=1 -- INSERT" })
-    );
-    expect(result.error).toBeDefined();
-  });
-
-  it("rejects a missing sql argument", () => {
-    const result = JSON.parse(runQueryRaw(db, {}));
-    expect(result.error).toBe("sql is required");
+  it("runs a single SELECT and refuses everything that could write", () => {
+    expect(JSON.parse(runQueryRaw(db, { sql: "SELECT date FROM nightly_summary ORDER BY date" })).count).toBe(2);
+    for (const sql of [
+      "DELETE FROM nightly_summary",
+      "SELECT 1; DROP TABLE nightly_summary",
+      "SELECT 1; SELECT 2",
+      "SELECT * FROM nightly_summary WHERE date = (SELECT date FROM nightly_summary) OR 1=1 -- INSERT",
+      undefined
+    ]) {
+      expect(JSON.parse(runQueryRaw(db, { sql })).error, sql).toBeTruthy();
+    }
+    expect(db.prepare("SELECT COUNT(*) AS n FROM nightly_summary").get()).toMatchObject({ n: 2 });
   });
 });
 

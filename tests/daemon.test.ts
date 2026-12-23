@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -65,9 +67,20 @@ describe("runIndexerDaemon", () => {
 });
 
 describe("openDatabase", () => {
-  it("waits for another writer instead of failing immediately", () => {
-    const db = openDatabase(":memory:");
-    expect(db.prepare("PRAGMA busy_timeout").get()).toMatchObject({ timeout: 30_000 });
+  it("waits for another writer instead of failing immediately", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resmed-daemon-test-"));
+    tempDirs.push(dir);
+    const file = path.join(dir, "archive.sqlite");
+    const db = openDatabase(file);
+    const writer = spawn(process.execPath, ["-e", `
+      const db = new (require("node:sqlite").DatabaseSync)(process.argv[1]);
+      db.exec("BEGIN IMMEDIATE");
+      console.log("writing");
+      setTimeout(() => db.exec("COMMIT"), 300);
+    `, file], { stdio: ["ignore", "pipe", "ignore"] });
+    await once(writer.stdout, "data");
+    db.exec("INSERT INTO sync_runs (started_at, status) VALUES ('t', 'ok')");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sync_runs").get()).toMatchObject({ n: 1 });
     db.close();
   });
 });
