@@ -30,6 +30,7 @@ describe("runQueryRaw", () => {
     for (const sql of [
       "DELETE FROM nightly_summary",
       "SELECT 1; DROP TABLE nightly_summary",
+      "SELECT 1; SELECT 2",
       "SELECT * FROM nightly_summary WHERE date = (SELECT date FROM nightly_summary) OR 1=1 -- INSERT",
       undefined
     ]) {

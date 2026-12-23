@@ -1,9 +1,18 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { loadOrCreateHttpAuthToken } from '../src/mcp/httpAuth.js';
 
+const keychain = vi.hoisted(() => ({ saved: true }));
+
 vi.mock('node:child_process', async (original) => {
   const actual: Record<string, unknown> = await original();
-  return { ...actual, execFileSync: () => Buffer.from('FAKE_KEYCHAIN_TOKEN\n') };
+  const execFileSync = (_file: string, args: string[]) => {
+    if (args[0] === 'find-generic-password' && !keychain.saved) throw Object.assign(new Error('not found'), { status: 44 });
+    return Buffer.from('FAKE_KEYCHAIN_TOKEN\n');
+  };
+  return { ...actual, execFileSync };
 });
 
 function load(env: NodeJS.ProcessEnv, read: () => Buffer) {
@@ -49,15 +58,22 @@ it('a locked or failing Keychain is an error in bounded time, never a new token 
 
 it('http-token prints the Keychain token, never the variable the running server may be using', async () => {
   const argv = process.argv;
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'resmed-token-'));
   const output = vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.stubEnv('RESMED_DATA_MCP_TOKEN', 'FAKE_ENV_TOKEN');
+  vi.stubEnv('RESMED_DATA_HOME', home);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   process.argv = ['node', 'cli', 'http-token'];
   try {
     await import('../src/cli.js');
-    expect(output.mock.calls).toEqual([['FAKE_KEYCHAIN_TOKEN']]);
+    keychain.saved = false;
+    vi.resetModules();
+    await import('../src/cli.js');
+    expect(output.mock.calls).toEqual([['FAKE_KEYCHAIN_TOKEN'], [expect.stringMatching(/^[0-9a-f]{64}$/)]]);
   } finally {
     process.argv = argv;
     vi.unstubAllEnvs();
-    output.mockRestore();
+    vi.restoreAllMocks();
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

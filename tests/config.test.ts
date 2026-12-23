@@ -21,9 +21,9 @@ describe("resolveConfig", () => {
   });
 
   it("keeps the saved card address across upgrades, with the environment as the override", () => {
-    fs.writeFileSync(path.join(home, "config.json"), JSON.stringify({ flashAirBaseUrl: "http://192.0.2.25/" }));
+    fs.writeFileSync(path.join(home, "config.json"), JSON.stringify({ flashAirBaseUrl: "http://192.0.2.25/", pollIntervalMs: 90_000 }));
     const env = { RESMED_DATA_HOME: home };
-    expect(resolveConfig({ env }).flashAirBaseUrl).toBe("http://192.0.2.25");
+    expect(resolveConfig({ env })).toMatchObject({ flashAirBaseUrl: "http://192.0.2.25", pollIntervalMs: 90_000 });
     expect(resolveConfig({ env: { ...env, RESMED_DATA_FLASHAIR_URL: "http://192.0.2.30/" } }).flashAirBaseUrl).toBe("http://192.0.2.30");
   });
 });
