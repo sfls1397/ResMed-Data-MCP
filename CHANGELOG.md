@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.10
+
+- The server can accept two bearer tokens for a while: `RESMED_DATA_MCP_TOKEN` and, when set, `RESMED_DATA_MCP_TOKEN_PREVIOUS`, so a token can be changed without cutting off programs that still hold the old one.
+- `npm test` installs the lint tools it checks with, so the publish workflow passes. 1.1.9 was tagged on GitHub but never reached npm because of that.
+
 ## 1.1.8
 
 - A Keychain read failure other than "item not found" (a locked keychain, denied access) now stops `serve` and `http-token` with an error instead of being treated as a missing token. Before, it would generate a new token and overwrite the stored one. Only `security` exit 44 (item not found) creates a token.
