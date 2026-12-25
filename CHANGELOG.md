@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.11
+
+- The indexer can run a command of your choice (`syncFailureCommand` in `config.json`) when the FlashAir has been unreadable for 24 hours. Nothing changes while it is unset.
+
 ## 1.1.10
 
 - The server can accept two bearer tokens for a while: `RESMED_DATA_MCP_TOKEN` and, when set, `RESMED_DATA_MCP_TOKEN_PREVIOUS`, so a token can be changed without cutting off programs that still hold the old one.

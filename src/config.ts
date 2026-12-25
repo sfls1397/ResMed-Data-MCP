@@ -17,7 +17,8 @@ const KNOWN_CONFIG_KEYS = new Set([
   "flashAirBaseUrl",
   "dbPath",
   "serverHost",
-  "serverPort"
+  "serverPort",
+  "syncFailureCommand"
 ]);
 const MAX_DURATION_STRING_LENGTH = 32;
 
@@ -156,6 +157,18 @@ export interface ResolvedConfig {
   dbPath: string;
   serverHost: string;
   serverPort: number;
+  syncFailureCommand?: string[];
+}
+
+function parseCommand(value: unknown, warn: (msg: string) => void): string[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string" && part.length > 0)) {
+    return value as string[];
+  }
+  warn("Invalid syncFailureCommand: expected a list of non-empty strings. No command will run.");
+  return undefined;
 }
 
 export function resolveConfig(
@@ -204,7 +217,8 @@ export function resolveConfig(
     flashAirBaseUrl,
     dbPath,
     serverHost,
-    serverPort
+    serverPort,
+    syncFailureCommand: parseCommand(data.syncFailureCommand, warn)
   };
 }
 

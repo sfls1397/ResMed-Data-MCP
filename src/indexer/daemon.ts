@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { FlashAirClient } from "../flashair/client.js";
 import { createSyncLock } from "../lock.js";
 import { syncOnce } from "./backfill.js";
+import { createFailureAlert } from "./failureAlert.js";
 import type { SyncResult } from "./backfill.js";
 import type { ResolvedConfig } from "../config.js";
 import { clearNightlySentinels } from "../db/sentinels.js";
@@ -90,6 +91,7 @@ export async function runIndexerDaemon(options: RunIndexerDaemonOptions): Promis
   const log = options.log || ((msg: string) => console.error(msg));
   const lock = createSyncLock({ lockFile: options.lockFile, log });
   let rollupChecked = false;
+  const alertOnLongFailure = createFailureAlert(options.db, options.config.syncFailureCommand, log);
 
   const tick = async (): Promise<void> => {
     if (!lock.acquire()) {
@@ -108,6 +110,7 @@ export async function runIndexerDaemon(options: RunIndexerDaemonOptions): Promis
     } finally {
       lock.release();
     }
+    await alertOnLongFailure();
   };
 
   clearNightlySentinels(options.db);
