@@ -11,10 +11,10 @@ export function flashAirFailingSince(db: DatabaseSync): string | null {
   const row = db
     .prepare(
       `SELECT started_at FROM sync_runs
-       WHERE status = 'error' AND error_message LIKE '%FlashAir%'
+       WHERE status = 'error' AND error_message LIKE '/STR.edf:%'
          AND id > COALESCE((
            SELECT MAX(id) FROM sync_runs
-           WHERE status = 'ok' OR (status = 'error' AND error_message NOT LIKE '%FlashAir%')
+           WHERE status = 'ok' OR (status = 'error' AND error_message NOT LIKE '/STR.edf:%')
          ), 0)
        ORDER BY id LIMIT 1`
     )

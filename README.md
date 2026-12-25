@@ -108,7 +108,7 @@ sane default. Configure the address once; later package upgrades reuse the exist
 | `pollInterval` | `5m` | Clamped to 30s–1h |
 | `serverHost` | `0.0.0.0` | Bind address for the MCP server |
 | `serverPort` | `8420` | |
-| `syncFailureCommand` | unset | A command, as a list of program and arguments (no shell), that the indexer runs once when every sync has failed to read the FlashAir for 24 hours. `{since}` is replaced by the time of the first failure. A failed command is tried again next cycle. The command may run again for the same outage after an indexer restart, so give it a duplicate key built from `{since}` if that matters. |
+| `syncFailureCommand` | unset | A command, as a list of program and arguments (no shell), that the indexer runs once when every sync has failed to read STR.edf from the FlashAir for 24 hours. `{since}` is replaced by the time of the first failure. A failed command is tried again next cycle. The command may run again for the same outage after an indexer restart, so give it a duplicate key built from `{since}` if that matters. |
 
 Env vars override the file: `RESMED_DATA_FLASHAIR_URL`,
 `RESMED_DATA_POLL_INTERVAL`, `RESMED_DATA_SERVER_HOST`,

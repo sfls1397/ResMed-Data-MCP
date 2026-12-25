@@ -50,6 +50,16 @@ describe("FlashAir failure alert", () => {
     expect(sent).toEqual([`since=${since}`]);
   }, 60_000);
 
+  it("counts another device answering at the card's address", async () => {
+    const { sent } = await cycle([[25, "error", "/STR.edf: Failed to parse EDF header"]]);
+    expect(sent).toHaveLength(1);
+  }, 60_000);
+
+  it("stays quiet when the card answers and one other file keeps failing", async () => {
+    const { sent } = await cycle([[25, "error", "/DATALOG/20261201/x.edf: FlashAir request failed"]]);
+    expect(sent).toEqual([]);
+  }, 60_000);
+
   it("stays quiet before 24 hours, counting only from the last good sync", async () => {
     const { sent } = await cycle([[30, "error", DOWN], [23, "ok", null], [22, "error", DOWN]]);
     expect(sent).toEqual([]);
