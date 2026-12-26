@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.12
+
+- The indexer can run a second command (`syncRecoveryCommand` in `config.json`) once the FlashAir can be read again after an outage it reported with `syncFailureCommand`. Nothing changes while it is unset.
+
 ## 1.1.11
 
 - The indexer can run a command of your choice (`syncFailureCommand` in `config.json`) when the FlashAir has been unreadable for 24 hours. Nothing changes while it is unset.

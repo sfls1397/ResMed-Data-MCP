@@ -25,6 +25,10 @@ export const SCHEMA_STATEMENTS: string[] = [
     error_message TEXT
   )`,
 
+  `CREATE TABLE IF NOT EXISTS alerted_outage (
+    since TEXT NOT NULL
+  )`,
+
   `CREATE TABLE IF NOT EXISTS source_files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     remote_path TEXT NOT NULL UNIQUE,

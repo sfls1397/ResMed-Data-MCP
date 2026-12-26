@@ -91,7 +91,12 @@ export async function runIndexerDaemon(options: RunIndexerDaemonOptions): Promis
   const log = options.log || ((msg: string) => console.error(msg));
   const lock = createSyncLock({ lockFile: options.lockFile, log });
   let rollupChecked = false;
-  const alertOnLongFailure = createFailureAlert(options.db, options.config.syncFailureCommand, log);
+  const reportOutage = createFailureAlert(
+    options.db,
+    options.config.syncFailureCommand,
+    options.config.syncRecoveryCommand,
+    log
+  );
 
   const tick = async (): Promise<void> => {
     if (!lock.acquire()) {
@@ -110,7 +115,7 @@ export async function runIndexerDaemon(options: RunIndexerDaemonOptions): Promis
     } finally {
       lock.release();
     }
-    await alertOnLongFailure();
+    await reportOutage();
   };
 
   clearNightlySentinels(options.db);
