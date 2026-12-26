@@ -19,6 +19,7 @@ This repository bans code comments (docs/TYPES-AND-LINT.md), so the reasons that
 
 ## Indexer
 
+- `src/indexer/failureAlert.ts` keeps the reported outage in the `alerted_outage` table, not in memory, because every package update restarts the indexer and the recovery command must still run afterwards. The card counts as back by the same rule that starts the alert: the newest sync did not fail to read `/STR.edf`, so one bad file under `/DATALOG` never leaves the report open. Guarded by the "FlashAir recovery command" tests.
 - `src/indexer/daemon.ts` runs the detail rollup check under `indexer.lock`. The rollup rebuilds night after night and would starve any other writer's busy timeout, so it takes the same lock as a sync; if another process held the lock at startup, the next tick that gets it does the check. Guarded by "waits for indexer.lock before rebuilding detail rollups".
 - `src/indexer/daemon.ts` compares the signal and hour statistics tables only to each other, because a night with only annotations legitimately has no such statistics.
 - `src/indexer/daemon.ts` does not `unref` its timer: the timer keeps the process alive between cycles, and the process exits only when launchd's KeepAlive restarts it.

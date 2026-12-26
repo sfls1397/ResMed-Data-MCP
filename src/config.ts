@@ -18,7 +18,8 @@ const KNOWN_CONFIG_KEYS = new Set([
   "dbPath",
   "serverHost",
   "serverPort",
-  "syncFailureCommand"
+  "syncFailureCommand",
+  "syncRecoveryCommand"
 ]);
 const MAX_DURATION_STRING_LENGTH = 32;
 
@@ -158,16 +159,18 @@ export interface ResolvedConfig {
   serverHost: string;
   serverPort: number;
   syncFailureCommand?: string[];
+  syncRecoveryCommand?: string[];
 }
 
-function parseCommand(value: unknown, warn: (msg: string) => void): string[] | undefined {
+function parseCommand(data: Record<string, unknown>, key: string, warn: (msg: string) => void): string[] | undefined {
+  const value = data[key];
   if (value === undefined) {
     return undefined;
   }
   if (Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string" && part.length > 0)) {
     return value as string[];
   }
-  warn("Invalid syncFailureCommand: expected a list of non-empty strings. No command will run.");
+  warn(`Invalid ${key}: expected a list of non-empty strings. No command will run.`);
   return undefined;
 }
 
@@ -218,7 +221,8 @@ export function resolveConfig(
     dbPath,
     serverHost,
     serverPort,
-    syncFailureCommand: parseCommand(data.syncFailureCommand, warn)
+    syncFailureCommand: parseCommand(data, "syncFailureCommand", warn),
+    syncRecoveryCommand: parseCommand(data, "syncRecoveryCommand", warn)
   };
 }
 

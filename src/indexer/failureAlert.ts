@@ -24,27 +24,59 @@ export function flashAirFailingSince(db: DatabaseSync): string | null {
 
 export function createFailureAlert(
   db: DatabaseSync,
-  command: string[] | undefined,
+  failureCommand: string[] | undefined,
+  recoveryCommand: string[] | undefined,
   log: (msg: string) => void
 ): () => Promise<void> {
   let alertedSince: string | null = null;
+  let recovering = false;
 
-  return async (): Promise<void> => {
-    if (!command) {
+  const runForOutage = async (key: string, command: string[], since: string): Promise<boolean> => {
+    const [file, ...args] = command.map((part) => part.replaceAll("{since}", since));
+    try {
+      await run(file, args, { timeout: COMMAND_TIMEOUT_MS });
+      log(`Ran ${key} for the FlashAir outage that began ${since}`);
+      return true;
+    } catch (err) {
+      log(`${key} failed: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+  };
+
+  const alertIfDown = async (): Promise<void> => {
+    if (!failureCommand) {
       return;
     }
     const since = flashAirFailingSince(db);
     if (since === null || since === alertedSince || Date.now() - Date.parse(since) < SYNC_FAILURE_ALERT_AFTER_MS) {
       return;
     }
-    const [file, ...args] = command.map((part) => part.replaceAll("{since}", since));
     alertedSince = since;
-    try {
-      await run(file, args, { timeout: COMMAND_TIMEOUT_MS });
-      log(`FlashAir has failed since ${since}; ran syncFailureCommand`);
-    } catch (err) {
+    if (!(await runForOutage("syncFailureCommand", failureCommand, since))) {
       alertedSince = null;
-      log(`syncFailureCommand failed: ${err instanceof Error ? err.message : String(err)}`);
+    } else if (recoveryCommand) {
+      db.prepare("DELETE FROM alerted_outage").run();
+      db.prepare("INSERT INTO alerted_outage (since) VALUES (?)").run(since);
     }
+  };
+
+  const recoverIfBack = async (): Promise<void> => {
+    if (!recoveryCommand || recovering || flashAirFailingSince(db) !== null) {
+      return;
+    }
+    const outage = db.prepare("SELECT since FROM alerted_outage").get() as { since: string } | undefined;
+    if (!outage) {
+      return;
+    }
+    recovering = true;
+    if (await runForOutage("syncRecoveryCommand", recoveryCommand, outage.since)) {
+      db.prepare("DELETE FROM alerted_outage").run();
+    }
+    recovering = false;
+  };
+
+  return async (): Promise<void> => {
+    await alertIfDown();
+    await recoverIfBack();
   };
 }
