@@ -109,7 +109,7 @@ sane default. Configure the address once; later package upgrades reuse the exist
 | `serverHost` | `0.0.0.0` | Bind address for the MCP server |
 | `serverPort` | `8420` | |
 | `syncFailureCommand` | unset | A command, as a list of program and arguments (no shell), that the indexer runs once when every sync has failed to read STR.edf from the FlashAir for 24 hours. `{since}` is replaced by the time of the first failure. A failed command is tried again next cycle. The command may run again for the same outage after an indexer restart, so give it a duplicate key built from `{since}` if that matters. |
-| `syncRecoveryCommand` | unset | A command in the same form, run once after the indexer can read STR.edf again, for an outage where `syncFailureCommand` ran. Use it to close what the first command opened. `{since}` is the same time. A failed command is tried again after the next sync that reads the card, including after an indexer restart. An outage reported before this key was set is not followed up. |
+| `syncRecoveryCommand` | unset | A command in the same form, run once after the indexer can read STR.edf again, for an outage where `syncFailureCommand` ran. Use it to close what the first command opened. `{since}` is the same time. A failed command is tried again after the next sync that reads the card, including after an indexer restart. An outage already over when this key is added is not followed up. |
 
 Env vars override the file: `RESMED_DATA_FLASHAIR_URL`,
 `RESMED_DATA_POLL_INTERVAL`, `RESMED_DATA_SERVER_HOST`,

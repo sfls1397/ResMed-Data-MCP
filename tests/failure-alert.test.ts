@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { openDatabase, type DatabaseSync } from "../src/db/open.js";
 import { buildSummary } from "./summary.js";
 import { runIndexerDaemon } from "../src/indexer/daemon.js";
+import { createFailureAlert } from "../src/indexer/failureAlert.js";
 
 const tempDirs: string[] = [];
 const cards: http.Server[] = [];
@@ -108,6 +109,22 @@ describe("FlashAir recovery command", () => {
     expect(sent()).toEqual([`down ${since}`]);
     await restart("up");
     expect(sent()).toEqual([`down ${since}`, `back ${since}`]);
+  }, 60_000);
+
+  it("does not start a second recovery command while one is still running", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "resmed-alert-test-"));
+    tempDirs.push(dir);
+    const out = path.join(dir, "sent.txt");
+    const db = openDatabase(":memory:");
+    databases.push(db);
+    const insert = db.prepare("INSERT INTO sync_runs (started_at, status, error_message) VALUES (?, ?, ?)");
+    const say = (word: string): string[] => [process.execPath, "-e", "require('fs').appendFileSync(process.argv[1], process.argv[2])", out, word];
+    const report = createFailureAlert(db, say("down "), say("back "), () => {});
+    insert.run(ago(25), "error", DOWN);
+    await report();
+    insert.run(ago(0), "ok", null);
+    await Promise.all([report(), report()]);
+    expect(fs.readFileSync(out, "utf8")).toBe("down back ");
   }, 60_000);
 });
 

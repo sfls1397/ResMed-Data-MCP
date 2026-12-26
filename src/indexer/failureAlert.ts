@@ -29,6 +29,7 @@ export function createFailureAlert(
   log: (msg: string) => void
 ): () => Promise<void> {
   let alertedSince: string | null = null;
+  let recovering = false;
 
   const runForOutage = async (key: string, command: string[], since: string): Promise<boolean> => {
     const [file, ...args] = command.map((part) => part.replaceAll("{since}", since));
@@ -60,13 +61,18 @@ export function createFailureAlert(
   };
 
   const recoverIfBack = async (): Promise<void> => {
-    if (!recoveryCommand || flashAirFailingSince(db) !== null) {
+    if (!recoveryCommand || recovering || flashAirFailingSince(db) !== null) {
       return;
     }
     const outage = db.prepare("SELECT since FROM alerted_outage").get() as { since: string } | undefined;
-    if (outage && (await runForOutage("syncRecoveryCommand", recoveryCommand, outage.since))) {
+    if (!outage) {
+      return;
+    }
+    recovering = true;
+    if (await runForOutage("syncRecoveryCommand", recoveryCommand, outage.since)) {
       db.prepare("DELETE FROM alerted_outage").run();
     }
+    recovering = false;
   };
 
   return async (): Promise<void> => {
